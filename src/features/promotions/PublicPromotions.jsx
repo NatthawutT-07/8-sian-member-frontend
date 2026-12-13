@@ -7,7 +7,7 @@ export default function PublicPromotions({ isMember = false }) {
     <section id="promotions" className="public-promotions" aria-labelledby="promotions-title">
       <div className="section-head">
         <h2 id="promotions-title">{isMember ? 'สิทธิ์สมาชิกของคุณ' : 'โปรโมชั่นจาก 8 เซียน'}</h2>
-        <p>สิทธิพิเศษสำหรับสมาชิก 8 เซียน ตลอดเดือนพฤศจิกายน</p>
+        <p>สิทธิพิเศษสำหรับสมาชิก 8 เซียน ถึงสิ้นปีนี้</p>
       </div>
       <div className="public-promotion-list">
         <article className="public-promotion monthly-member-promotion">
@@ -20,35 +20,23 @@ export default function PublicPromotions({ isMember = false }) {
             </div>
           </div>
           <div className="public-promotion-content">
-            <h3>โปรโมชั่น หมูกระทะ 199 บาท</h3>
+            <h3>โปรโมชั่น ทะเลเผา ราคาเดียว 299 บาท</h3>
             <div className="monthly-member-offer">
-              <span className="monthly-member-seafood">+ ทะเลเผา</span>
-              <span className="monthly-member-deal">
-                <span className="monthly-member-original">
-                  จาก <del>100 บาท</del>
-                </span>
-                <span className="monthly-member-sale">
-                  เหลือ <strong>79</strong> บาท
-                </span>
+              <span className="monthly-member-sale">
+                ราคาเดียว <strong>299</strong> บาท
               </span>
-              <span className="monthly-member-grill-offer">
-                <span className="monthly-member-grill">
-                  + <strong>ฟรี</strong>ตะแกรงย่าง
-                </span>
-                <small className="monthly-member-grill-value">มูลค่า 69 บาท</small>
+              <span className="monthly-member-grill">
+                <strong>ฟรี</strong>รีฟิล
+              </span>
+              <span className="monthly-member-grill">
+                <strong>ฟรี</strong>ตะแกรงย่าง
               </span>
             </div>
-            <small className="monthly-member-refill-note">ยังไม่รวมรีฟิล 39 บาท</small>
-            <p className="public-promotion-condition">
-              เพียงแสดงหลักฐานว่าเป็น member ของร้านเรา เพื่อรับสิทธิ์
-            </p>
           </div>
           <div className="public-promotion-bottom">
             <span className="public-promotion-duration">
               <Clock size={16} />
-              <span>
-                1–30 พฤศจิกายน 2569<small>รับสิทธิ์ได้ตลอดทั้งเดือน</small>
-              </span>
+              <span>ถึงสิ้นปีนี้</span>
             </span>
             {isMember ? (
               <p className="monthly-member-proof">แสดงบัตรสมาชิกด้านบนกับพนักงานเพื่อรับสิทธิ์</p>
@@ -61,7 +49,7 @@ export default function PublicPromotions({ isMember = false }) {
         </article>
       </div>
       <p className="public-promotions-note">
-        ใช้สิทธิ์ได้ระหว่างวันที่ 1–30 พฤศจิกายน 2569 เพียงแสดงหลักฐานการเป็นสมาชิก 8 เซียน
+        ใช้สิทธิ์ได้ถึงสิ้นปีนี้ เพียงแสดงหลักฐานการเป็นสมาชิก 8 เซียน
       </p>
     </section>
   );

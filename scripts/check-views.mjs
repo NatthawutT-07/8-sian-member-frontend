@@ -208,14 +208,18 @@ try {
   const publicPromotion = await check(
     'features/promotions/PublicPromotions.jsx',
     {},
-    '1–30 พฤศจิกายน 2569',
+    'ถึงสิ้นปีนี้',
   );
   for (const html of [home, publicPromotion, memberHome]) {
-    assert.ok(html.includes('โปรโมชั่น หมูกระทะ 199 บาท'));
-    assert.ok(html.includes('<del>100 บาท</del>'));
-    assert.ok(html.includes('<strong>79</strong>'));
+    assert.ok(html.includes('โปรโมชั่น ทะเลเผา ราคาเดียว 299 บาท'));
+    assert.ok(html.includes('<strong>299</strong>'));
+    assert.ok(html.includes('<strong>ฟรี</strong>รีฟิล'));
     assert.ok(html.includes('<strong>ฟรี</strong>ตะแกรงย่าง'));
-    assert.ok(html.includes('ยังไม่รวมรีฟิล 39 บาท'));
+    assert.ok(!html.includes('ยังไม่รวมรีฟิล 39 บาท'));
+    assert.ok(!html.includes('<strong>79</strong>'));
+    assert.ok(html.includes('ถึงสิ้นปีนี้'));
+    assert.ok(!html.includes('31 ธันวาคม 2569'));
+    assert.ok(!html.includes('เพียงแสดงหลักฐานว่าเป็น member ของร้านเรา'));
     assert.ok(!html.includes('กำลังโหลดโปรโมชั่น'));
     assert.ok(!html.includes('หลังรับคูปอง'));
   }
