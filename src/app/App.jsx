@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import LandingPage from '../pages/LandingPage.jsx';
 import MemberDashboard from '../features/member/MemberDashboard.jsx';
 import AdminPage from '../features/admin/AdminPage.jsx';
@@ -8,6 +8,7 @@ import { LineComplete } from '../features/auth/LineAuth.jsx';
 import PrivacyPage from '../pages/PrivacyPage.jsx';
 import OrderingPage from '../features/ordering/OrderingPage.jsx';
 import ChefPage from '../features/chef/ChefPage.jsx';
+const Pos2Page = lazy(() => import('../features/pos2/Pos2Page.jsx'));
 
 export default function App() {
   const [member, setMember] = useState(null);
@@ -31,6 +32,12 @@ export default function App() {
       active = false;
     };
   }, [path, attempt]);
+  if (/^\/pos-v2(?:\/(?:counter|manage|kitchen)|\/order\/[a-f0-9]{64})?$/.test(path))
+    return (
+      <Suspense fallback={<p role="status">กำลังเปิด POS V2…</p>}>
+        <Pos2Page />
+      </Suspense>
+    );
   if (window.location.pathname.replace(/\/$/, '') === ADMIN_PATH) return <AdminPage />;
   if (path === '/chef') return <ChefPage />;
   if (/^\/order\/[^/]+$/.test(path)) return <OrderingPage token={path.split('/')[2]} />;

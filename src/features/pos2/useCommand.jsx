@@ -1,0 +1,73 @@
+import { useRef, useState } from 'react';
+import { api } from './api.js';
+import { isAndroid, operationKey } from './android.js';
+
+// Keep the original operation key through timeouts and page reloads.
+export function useCommand(scope, onSuccess) {
+  const storageKey = `pos2-command:${scope}`;
+  const storage = isAndroid ? localStorage : sessionStorage;
+  const [pending, setPending] = useState(() => {
+    try {
+      return JSON.parse(storage.getItem(storageKey)) || null;
+    } catch {
+      return null;
+    }
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const running = useRef(false);
+  function remember(value) {
+    setPending(value);
+    if (value) storage.setItem(storageKey, JSON.stringify(value));
+    else storage.removeItem(storageKey);
+  }
+  async function execute(operation) {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      remember(operation);
+      const data = await api(operation.path, 'POST', operation.body);
+      remember(null);
+      await onSuccess(data);
+    } catch (e) {
+      if (e.status && e.status < 500) remember(null);
+      setError(e.message);
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }
+  return {
+    busy,
+    pending,
+    error,
+    setError,
+    submit: (path, body) => {
+      if (pending) return setError('มีรายการรอยืนยัน กรุณาตรวจสอบรายการเดิมก่อน');
+      return execute({ path, body: { ...body, key: operationKey() } });
+    },
+    retry: () => pending && execute(pending),
+  };
+}
+
+export function CommandNotice({ command }) {
+  return (
+    <>
+      {command.error && (
+        <p className="p2-alert" role="alert">
+          {command.error}
+        </p>
+      )}
+      {command.pending && (
+        <div className="p2-alert" role="status">
+          กำลังรอยืนยันผลรายการเดิม กรุณาอย่าสร้างรายการใหม่
+          <button type="button" onClick={command.retry} disabled={command.busy}>
+            ตรวจสอบ / ส่งรายการเดิมอีกครั้ง
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

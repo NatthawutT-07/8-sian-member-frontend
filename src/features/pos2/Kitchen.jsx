@@ -1,0 +1,252 @@
+import { useEffect, useRef, useState } from 'react';
+import { ChefHat, RefreshCw, Check, ClipboardList } from 'lucide-react';
+import { api } from './api.js';
+
+const filters = [
+  ['ALL', 'ทั้งหมด'],
+  ['NEW', 'รอทำ'],
+  ['PREPARING', 'กำลังทำ'],
+];
+const queueLabel = (ticket) =>
+  ticket.queueNumber ? `#${String(ticket.queueNumber).padStart(4, '0')}` : '—';
+const clock = (value) =>
+  new Date(value).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+
+export default function Kitchen() {
+  const [tickets, setTickets] = useState([]);
+  const [filter, setFilter] = useState('ALL');
+  const [selectedId, setSelectedId] = useState(null);
+  const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState(null);
+  const [loadedAt, setLoadedAt] = useState(null);
+  const alive = useRef(false);
+  const latest = useRef(0);
+  const mutating = useRef(false);
+  const list = useRef(null);
+  const visible = tickets.filter((ticket) => filter === 'ALL' || ticket.status === filter);
+  const selected = visible.find((ticket) => ticket.id === selectedId) || visible[0];
+
+  async function load() {
+    const request = ++latest.current;
+    try {
+      const data = await api('/kitchen');
+      if (alive.current && request === latest.current) {
+        setTickets(data.tickets);
+        setLoadedAt(new Date());
+        setError('');
+      }
+    } catch (e) {
+      if (alive.current && request === latest.current) setError(e.message);
+    }
+  }
+  useEffect(() => {
+    alive.current = true;
+    let active = true;
+    let timer;
+    async function poll() {
+      if (!mutating.current) await load();
+      if (active) timer = setTimeout(poll, 5000);
+    }
+    poll();
+    return () => {
+      active = false;
+      alive.current = false;
+      latest.current++;
+      clearTimeout(timer);
+    };
+  }, []);
+  useEffect(() => {
+    list.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [selected?.id, filter]);
+
+  async function advance(ticket) {
+    if (mutating.current) return;
+    mutating.current = true;
+    latest.current++;
+    setBusyId(ticket.id);
+    setError('');
+    try {
+      await api(`/kitchen/${ticket.id}`, 'PATCH', {
+        status: ticket.status === 'NEW' ? 'PREPARING' : 'DONE',
+      });
+      await load();
+    } catch (e) {
+      await load();
+      if (alive.current) setError(e.message);
+    } finally {
+      mutating.current = false;
+      if (alive.current) setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="p2-kitchen-screen">
+      <h1 className="p2-sr-only">คิวครัว</h1>
+      <div className="p2-kitchen-toolbar">
+        <span>
+          <ChefHat size={17} /> คิวครัว
+        </span>
+        <div>
+          <time className="p2-kitchen-updated" dateTime={loadedAt?.toISOString()}>
+            {loadedAt ? `อัปเดต ${clock(loadedAt)}` : 'กำลังโหลด…'}
+          </time>
+          <button
+            type="button"
+            className="p2-secondary"
+            aria-label="โหลดคิวใหม่"
+            disabled={!!busyId}
+            onClick={load}
+          >
+            <RefreshCw size={16} />
+          </button>
+        </div>
+      </div>
+      {error && (
+        <p className="p2-alert p2-kitchen-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="p2-kitchen-board">
+        <aside className="p2-kitchen-sidebar" aria-label="ลำดับคิวครัว">
+          <div className="p2-kitchen-filters" role="group" aria-label="กรองสถานะคิว">
+            {filters.map(([id, title]) => (
+              <button
+                key={id}
+                type="button"
+                className={filter === id ? 'active' : ''}
+                aria-pressed={filter === id}
+                disabled={!!busyId}
+                onClick={() => {
+                  setFilter(id);
+                  setSelectedId(null);
+                }}
+              >
+                {title}
+                <span>
+                  {id === 'ALL'
+                    ? tickets.length
+                    : tickets.filter((ticket) => ticket.status === id).length}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="p2-kitchen-list" ref={list} aria-label="รายการคิวเรียงเก่าก่อน">
+            {!visible.length && loadedAt && (
+              <p className="p2-kitchen-empty">
+                ไม่มีออเดอร์
+                {filter === 'NEW' ? 'รอทำ' : filter === 'PREPARING' ? 'ที่กำลังทำ' : 'ค้าง'}
+              </p>
+            )}
+            {visible.map((ticket) => (
+              <button
+                key={ticket.id}
+                type="button"
+                data-ticket-id={ticket.id}
+                className={`p2-kitchen-row ${ticket.status.toLowerCase()} ${selected?.id === ticket.id ? 'selected' : ''}`}
+                aria-pressed={selected?.id === ticket.id}
+                disabled={!!busyId}
+                aria-label={`คิว ${queueLabel(ticket)} โต๊ะ ${ticket.bill.tableLabel}`}
+                onClick={() => setSelectedId(ticket.id)}
+              >
+                <span className="p2-kitchen-row-meta">
+                  <strong>คิว {queueLabel(ticket)}</strong>
+                  <time dateTime={ticket.createdAt}>{clock(ticket.createdAt)}</time>
+                </span>
+                <span className="p2-kitchen-row-title">
+                  <strong>โต๊ะ {ticket.bill.tableLabel}</strong>
+                  <span className={`p2-status ${ticket.status.toLowerCase()}`}>
+                    {ticket.status === 'NEW' ? 'รอทำ' : 'กำลังทำ'}
+                  </span>
+                </span>
+                <span className="p2-kitchen-row-summary">
+                  {ticket.items.map((item) => `${item.name} × ${item.quantity}`).join(' · ')}
+                </span>
+              </button>
+            ))}
+          </div>
+        </aside>
+        <section
+          className={`p2-kitchen-detail ${selected?.status.toLowerCase() || ''}`}
+          aria-label="รายละเอียดออเดอร์"
+        >
+          {selected ? (
+            <>
+              <header className="p2-kitchen-detail-head">
+                <div>
+                  <span className="p2-kitchen-number">คิว {queueLabel(selected)}</span>
+                  <h2>โต๊ะ {selected.bill.tableLabel}</h2>
+                </div>
+                <div className="p2-kitchen-detail-meta">
+                  <span className={`p2-status ${selected.status.toLowerCase()}`}>
+                    {selected.status === 'NEW' ? 'รอทำ' : 'กำลังทำ'}
+                  </span>
+                  <time dateTime={selected.createdAt}>
+                    {new Date(selected.createdAt).toLocaleString('th-TH', {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </time>
+                </div>
+              </header>
+              <div
+                className="p2-kitchen-detail-scroll"
+                key={selected.id}
+                tabIndex={0}
+                aria-label="อาหารและหมายเหตุ"
+              >
+                <div className="p2-kitchen-food-heading">
+                  <span>รายการอาหาร</span>
+                  <span>
+                    {selected.items.reduce((total, item) => total + item.quantity, 0)} ที่
+                  </span>
+                </div>
+                <ul className="p2-kitchen-foods">
+                  {selected.items.map((item, index) => (
+                    <li key={index}>
+                      <span>{item.name}</span>
+                      <strong>× {item.quantity}</strong>
+                    </li>
+                  ))}
+                </ul>
+                {selected.note && (
+                  <p className="p2-kitchen-note">
+                    <strong>หมายเหตุ</strong>
+                    {selected.note}
+                  </p>
+                )}
+              </div>
+              <div className="p2-kitchen-detail-actions">
+                <span>
+                  คิว {queueLabel(selected)} · โต๊ะ {selected.bill.tableLabel}
+                </span>
+                <button
+                  className={`p2-kitchen-action ${selected.status === 'PREPARING' ? 'finish' : ''}`}
+                  disabled={!!busyId}
+                  onClick={() => advance(selected)}
+                >
+                  {busyId === selected.id ? (
+                    'กำลังบันทึก…'
+                  ) : selected.status === 'NEW' ? (
+                    'รับออเดอร์ / เริ่มทำ'
+                  ) : (
+                    <>
+                      <Check size={18} /> ทำเสร็จแล้ว
+                    </>
+                  )}
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="p2-kitchen-placeholder">
+              <ClipboardList size={36} />
+              <h2>{loadedAt ? 'ไม่มีออเดอร์ในคิวนี้' : 'กำลังโหลดคิว…'}</h2>
+              <p>เลือกคิวด้านซ้ายเพื่อดูรายการอาหาร</p>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
