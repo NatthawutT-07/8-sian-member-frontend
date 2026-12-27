@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ShoppingBag, RefreshCw } from 'lucide-react';
 import { api, money, statusName, watchOrder } from './api.js';
-import { Basket, basketLines, MenuPicker, Lines } from './components.jsx';
+import { Basket, basketLines, GroupedMenuPicker, Lines } from './components.jsx';
 import { receiptLines } from './bill-summary.js';
 import { CommandNotice, useCommand } from './useCommand.jsx';
 
@@ -94,8 +94,12 @@ export default function Customer({ token }) {
           </section>
           <h2 className="p2-customer-section-title">เมนูรอง / สั่งเพิ่ม</h2>
           <p className="p2-muted">รายการที่เลือกจะส่งตรงเข้าครัว ชำระเงินที่เคาน์เตอร์</p>
-          <MenuPicker
+          <GroupedMenuPicker
+            showImages
             items={data.catalog}
+            mainItemIds={data.bill.items
+              .filter((item) => item.kind === 'MAIN')
+              .map((item) => item.itemId)}
             basket={basket}
             setBasket={setBasket}
             disabled={disabled}

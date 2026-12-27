@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChefHat, RefreshCw, Check, ClipboardList } from 'lucide-react';
 import { api } from './api.js';
+import KitchenCancellation from './KitchenCancellation.jsx';
 
 const filters = [
   ['ALL', 'ทั้งหมด'],
@@ -19,6 +20,8 @@ export default function Kitchen() {
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [loadedAt, setLoadedAt] = useState(null);
+  const [cancelling, setCancelling] = useState(null);
+  const [notice, setNotice] = useState('');
   const alive = useRef(false);
   const latest = useRef(0);
   const mutating = useRef(false);
@@ -79,9 +82,32 @@ export default function Kitchen() {
     }
   }
 
+  async function cancel(ticket, input) {
+    if (mutating.current) throw new Error('กำลังบันทึก กรุณารอสักครู่');
+    mutating.current = true;
+    latest.current++;
+    setBusyId(ticket.id);
+    try {
+      await api(`/kitchen/${ticket.id}/cancel`, 'POST', input);
+      setNotice('ยกเลิกแล้ว พร้อมบันทึกเหตุผลให้หลังบ้าน');
+      await load();
+    } finally {
+      mutating.current = false;
+      if (alive.current) setBusyId(null);
+    }
+  }
+
   return (
     <div className="p2-kitchen-screen">
       <h1 className="p2-sr-only">คิวครัว</h1>
+      {cancelling && (
+        <KitchenCancellation
+          key={cancelling.id}
+          ticket={cancelling}
+          onClose={() => setCancelling(null)}
+          onConfirm={cancel}
+        />
+      )}
       <div className="p2-kitchen-toolbar">
         <span>
           <ChefHat size={17} /> คิวครัว
@@ -104,6 +130,11 @@ export default function Kitchen() {
       {error && (
         <p className="p2-alert p2-kitchen-error" role="alert">
           {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="p2-notice">
+          {notice}
         </p>
       )}
       <div className="p2-kitchen-board">
@@ -221,6 +252,17 @@ export default function Kitchen() {
                 <span>
                   คิว {queueLabel(selected)} · โต๊ะ {selected.bill.tableLabel}
                 </span>
+                <button
+                  type="button"
+                  className="p2-secondary p2-kitchen-cancel"
+                  disabled={!!busyId}
+                  onClick={() => {
+                    setNotice('');
+                    setCancelling(selected);
+                  }}
+                >
+                  ยกเลิกบิล / รายการ
+                </button>
                 <button
                   className={`p2-kitchen-action ${selected.status === 'PREPARING' ? 'finish' : ''}`}
                   disabled={!!busyId}

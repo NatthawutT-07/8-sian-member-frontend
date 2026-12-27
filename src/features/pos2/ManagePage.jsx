@@ -56,10 +56,10 @@ export default function ManagePage() {
     return (
       <main className="p2-login">
         <div className="p2-brand-mark">8</div>
-        <p className="p2-eyebrow">POS V2 · หลังบ้านจัดการเมนู</p>
+        <p className="p2-eyebrow">POS V2 · หลังบ้านแอดมิน</p>
         <h1>เข้าสู่ระบบแอดมิน</h1>
         <p className="p2-muted">
-          แพ็กเกจและราคาแก้ไขได้ด้วยบัญชีแอดมินเดิม ส่วนเคาน์เตอร์ใช้บัญชีพนักงาน POS
+          จัดการแพ็กเกจ เมนู และคำขอแก้ไขบิลด้วยบัญชีแอดมินเดิม ส่วนเคาน์เตอร์ใช้บัญชีพนักงาน POS
         </p>
         {error && (
           <p role="alert" className="p2-alert">

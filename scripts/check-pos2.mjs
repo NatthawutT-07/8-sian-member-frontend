@@ -11,6 +11,121 @@ try {
     '/src/features/pos2/payment.js',
   );
   const { receiptLines } = await server.ssrLoadModule('/src/features/pos2/bill-summary.js');
+  const { receiptDocument } = await server.ssrLoadModule('/src/features/pos2/receipt-document.js');
+  const { claimAutomaticPrint, automaticPrintFor } = await server.ssrLoadModule(
+    '/src/features/pos2/automatic-print.js',
+  );
+  const store = new Map();
+  const storage = {
+    getItem: (key) => store.get(key) || null,
+    setItem: (key, value) => store.set(key, value),
+  };
+  assert.equal(claimAutomaticPrint(storage, 'once'), true);
+  assert.equal(claimAutomaticPrint(storage, 'once'), false);
+  assert.equal(automaticPrintFor({ path: '/bills', body: { key: 'open' } }), 'open');
+  assert.equal(
+    automaticPrintFor({
+      path: '/bills/20000000-0000-4000-8000-000000000001/pay',
+      body: { key: 'paid' },
+    }),
+    'paid',
+  );
+  assert.equal(
+    automaticPrintFor({
+      path: '/bills/20000000-0000-4000-8000-000000000001/items',
+      body: { key: 'add' },
+    }),
+    null,
+  );
+  const receiptBill = {
+    id: 'bill',
+    status: 'OPEN',
+    tableLabel: '5',
+    items: [
+      { itemId: 'main', name: 'Package', kind: 'MAIN', priceSatang: 19900, quantity: 3 },
+      { itemId: 'paid', name: 'Paid food', kind: 'ADDON', priceSatang: 5900, quantity: 2 },
+      { itemId: 'free', name: 'Included food', kind: 'ADDON', priceSatang: 0, quantity: 2 },
+    ],
+    totalSatang: 71500,
+  };
+  const entryDocument = receiptDocument(receiptBill);
+  assert.equal(entryDocument.mode, 'ENTRY');
+  assert.equal('number' in entryDocument, false);
+  assert.equal(entryDocument.totalSatang, 59700);
+  assert.equal(entryDocument.items.length, 1);
+  const paidDocument = receiptDocument({
+    ...receiptBill,
+    status: 'PAID',
+    paymentMethod: 'MIXED',
+    receivedSatang: 80000,
+    transferSatang: 30000,
+    changeSatang: 8500,
+  });
+  assert.equal(paidDocument.mode, 'RECEIPT');
+  assert.equal('number' in paidDocument, false);
+  assert.equal(paidDocument.totalSatang, 71500);
+  assert.equal(paidDocument.items.length, 2);
+  assert.ok(paidDocument.payments.some((line) => line.value === '500.00'));
+  assert.ok(paidDocument.payments.some((line) => line.value === '85.00'));
+  const correctedPaid = receiptDocument({
+    ...receiptBill,
+    status: 'PAID',
+    paymentMethod: 'TRANSFER',
+    receivedSatang: 71500,
+    totalSatang: 51600,
+    adjustments: [{ differenceSatang: -19900, settlement: 'TRANSFER' }],
+  });
+  assert.ok(
+    correctedPaid.payments.some((line) => line.label === 'ชำระเดิม' && line.value === '715.00'),
+  );
+  assert.ok(
+    correctedPaid.payments.some(
+      (line) => line.label.includes('คืนเงิน') && line.value === '199.00',
+    ),
+  );
+  assert.equal(correctedPaid.totalSatang, 51600);
+  const { addonGroups } = await server.ssrLoadModule('/src/features/pos2/catalog-groups.js');
+  const groupedItems = [
+    {
+      id: 'free',
+      name: 'Included',
+      kind: 'ADDON',
+      active: true,
+      priceSatang: 0,
+      category: {
+        id: 'included',
+        name: 'Included',
+        billingMode: 'FREE',
+        active: true,
+        sortOrder: 1,
+        parentMainItemId: 'pork',
+      },
+    },
+    {
+      id: 'drink',
+      name: 'Drink',
+      kind: 'ADDON',
+      active: true,
+      priceSatang: 2500,
+      category: {
+        id: 'drinks',
+        name: 'Drinks',
+        billingMode: 'PAID',
+        active: true,
+        sortOrder: 2,
+        parentMainItemId: null,
+      },
+    },
+  ];
+  assert.deepEqual(
+    addonGroups(groupedItems, ['sea']).map((group) => group.id),
+    ['drinks'],
+  );
+  assert.deepEqual(
+    addonGroups(groupedItems, ['pork']).map((group) => group.id),
+    ['included', 'drinks'],
+  );
+  assert.equal(receiptLines([{ kind: 'ADDON', priceSatang: 0, quantity: 3 }]).length, 0);
   assert.deepEqual(paymentPayload(57300, { method: 'CASH', received: '600' }), {
     method: 'CASH',
     transferSatang: 0,

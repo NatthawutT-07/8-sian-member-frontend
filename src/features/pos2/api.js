@@ -57,6 +57,7 @@ export const statusName = {
   NEW: 'รอรับออเดอร์',
   PREPARING: 'กำลังจัดเตรียม',
   DONE: 'จัดเตรียมแล้ว',
+  CANCELLED: 'ยกเลิกแล้ว',
 };
 export function bahtToSatang(value) {
   if (!/^\d+(\.\d{1,2})?$/.test(String(value)))

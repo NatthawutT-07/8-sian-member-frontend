@@ -94,6 +94,21 @@
   color: #aaa093;
   font-weight: 400;
 }
+.p2-app .p2-correction-form textarea {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid #d9d2c7;
+  border-radius: 9px;
+  font: inherit;
+  background: #fff;
+  color: var(--p2-ink);
+}
+.p2-app .p2-correction-form textarea:focus-visible {
+  outline: 3px solid #e9a86e;
+  outline-offset: 3px;
+}
 .p2-app .p2-check {
   flex-direction: row;
   align-items: center;
@@ -620,7 +635,8 @@
 .p2-receipt {
   text-align: center;
   color: #111;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.3;
 }
 .p2-receipt h2,
@@ -670,6 +686,39 @@
   display: block;
   margin: auto;
   max-width: 100%;
+}
+.p2-receipt-brand {
+  margin: 8px 0;
+}
+.p2-receipt-brand h2 {
+  font-size: 16px;
+  font-weight: 800;
+}
+.p2-receipt-brand h3 {
+  font-size: 14px;
+  margin-top: 6px;
+}
+.p2-receipt-logo {
+  object-fit: contain;
+}
+.p2-receipt-number {
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.p2-receipt-payments {
+  text-align: left;
+  padding: 6px 0;
+}
+.p2-receipt-payments > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+}
+.p2-app .p2-receipt-thanks {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 11px;
 }
 .p2-print-portal {
   min-height: 0;
@@ -1181,6 +1230,82 @@
   color: var(--p2-accent);
   box-shadow: inset 0 0 0 1px var(--p2-accent);
 }
+.p2-app input.p2-amount-active {
+  border-color: var(--p2-accent);
+  box-shadow: inset 0 0 0 1px var(--p2-accent);
+  background: #fff8f3;
+}
+.p2-number-pad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+.p2-number-pad button {
+  min-height: 44px;
+  border: 1px solid #ded6ca;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--p2-ink);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 650;
+  touch-action: manipulation;
+}
+.p2-number-pad button:active {
+  background: #fbebe2;
+}
+.p2-number-pad .p2-number-pad-zero {
+  grid-column: 1 / -1;
+}
+.p2-payment-amounts {
+  display: grid;
+  gap: 10px;
+}
+.p2-payment-amounts-mixed {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.p2-payment-amounts > div {
+  min-width: 0;
+}
+.p2-counter-app .p2-bill-panel-paying {
+  container-type: size;
+}
+.p2-bill-panel-paying .p2-payment-methods {
+  margin: 6px 0;
+}
+.p2-bill-panel-paying .p2-payment-method {
+  min-height: 40px;
+  padding: 4px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.p2-bill-panel-paying .p2-number-pad {
+  margin: 6px 0;
+  gap: 5px;
+}
+.p2-bill-panel-paying .p2-number-pad button {
+  min-height: 36px;
+  height: clamp(36px, 6cqh, 44px);
+  padding: 2px;
+}
+.p2-bill-panel-paying .p2-payment-breakdown {
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin: 4px 0;
+  padding-top: 4px;
+  font-size: 11px;
+}
+.p2-bill-panel-paying .p2-payment label {
+  margin: 4px 0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.p2-bill-panel-paying .p2-payment .p2-help {
+  margin: 2px 0;
+  font-size: 10px;
+  line-height: 1.3;
+}
 .p2-payment-breakdown,
 .p2-draft-total {
   display: flex;
@@ -1686,4 +1811,179 @@
     padding: 10px 0;
     font-size: 17px;
   }
+}
+
+/* Add-on categories share the same menu controls on the counter and QR page. */
+.p2-category-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 10px;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+.p2-category-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--p2-line);
+  border-radius: 8px;
+  background: #fffdf9;
+  color: var(--p2-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.p2-category-tabs button.active {
+  background: #f7e8dc;
+  color: #af4927;
+  border-color: #e3a583;
+  font-weight: 700;
+}
+.p2-category-tabs button span,
+.p2-free-label {
+  color: #4e7250;
+  background: #eaf1e5;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.p2-addon-group {
+  margin-bottom: 18px;
+  min-width: 0;
+}
+.p2-addon-group > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 10px;
+}
+.p2-addon-group > header h3 {
+  font-size: 14px;
+}
+.p2-paid-label {
+  font-size: 11px;
+  color: var(--p2-muted);
+}
+.p2-manage-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.p2-cancel-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid var(--p2-line);
+  border-radius: 14px;
+  color: var(--p2-ink);
+  background: #fffdf9;
+  font: inherit;
+}
+.p2-cancel-dialog::backdrop {
+  background: #29241f80;
+}
+.p2-cancel-dialog textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--p2-line);
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+.p2-cancel-shortcuts,
+.p2-cancel-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.p2-cancel-shortcuts [aria-pressed='true'] {
+  border-color: var(--p2-accent);
+  background: #fbebe2;
+}
+.p2-cancel-buttons {
+  justify-content: flex-end;
+}
+.p2-kitchen-cancel {
+  width: 100%;
+  margin-bottom: 8px;
+  color: #b44425;
+}
+.p2-cancellation-admin {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.p2-cancellation-log {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--p2-line);
+  overflow-wrap: anywhere;
+}
+.p2-manage-switcher button {
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid var(--p2-line);
+  background: #fffdf9;
+  color: var(--p2-muted);
+  border-radius: 8px;
+}
+.p2-manage-switcher button.active {
+  background: #f7e8dc;
+  border-color: #e3a583;
+  color: #af4927;
+  font-weight: 700;
+}
+
+/* Customer photos keep a fixed ratio so mixed menus remain easy to scan. */
+.p2-menu-card-with-photo {
+  overflow: hidden;
+}
+.p2-app .p2-menu-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #f0ebe2;
+  margin: 0 0 14px;
+}
+.p2-app .p2-menu-photo-empty {
+  display: grid;
+  place-items: center;
+  color: #aaa18f;
+}
+.p2-menu-image-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0;
+}
+.p2-menu-image-preview img {
+  max-width: 100%;
+  object-fit: cover;
+  border: 1px solid var(--p2-line);
+  border-radius: 9px;
+}
+.p2-catalog-photo {
+  flex: 0 0 auto;
+  object-fit: cover;
+  border: 1px solid var(--p2-line);
+  border-radius: 7px;
+}
+.p2-app input[type='file'] {
+  height: auto;
+  min-height: 45px;
+  padding: 8px;
 }

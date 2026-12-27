@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus, RefreshCw, Printer, Send, ReceiptText } from 'lucide-react';
 import { api, money, statusName } from './api.js';
-import { Basket, basketLines, Lines, MenuPicker } from './components.jsx';
+import { Basket, basketLines, Lines, MenuPicker, GroupedMenuPicker } from './components.jsx';
+import { addonGroups } from './catalog-groups.js';
 import { CommandNotice, useCommand } from './useCommand.jsx';
 import Receipt from './Receipt.jsx';
 import { appLink, isAndroid, publicOrderUrl } from './android.js';
 import { receiptLines } from './bill-summary.js';
 import PaymentForm from './PaymentForm.jsx';
 import { paymentPayload, paymentPreview } from './payment.js';
+import { automaticPrintFor } from './automatic-print.js';
+import RequestBillCorrection from './RequestBillCorrection.jsx';
 
 export default function Counter() {
   const selection = useRef(0);
@@ -17,6 +20,7 @@ export default function Counter() {
   const [history, setHistory] = useState(false);
   const [bill, setBill] = useState(null);
   const [tickets, setTickets] = useState([]);
+  const [billChanges, setBillChanges] = useState([]);
   const [basket, setBasket] = useState({});
   const [tableLabel, setTableLabel] = useState('');
   const [note, setNote] = useState('');
@@ -66,11 +70,13 @@ export default function Counter() {
       active = false;
     };
   }, [history]);
-  const command = useCommand('counter', async (data) => {
+  const command = useCommand('counter', async (data, operation) => {
     setBill(data.bill);
     setBasket({});
     setNote('');
     setPayment(null);
+    const printKey = automaticPrintFor(operation);
+    if (printKey) setPrintBill({ bill: data.bill, autoPrintKey: printKey });
     setNotice(
       data.bill.status === 'PAID'
         ? 'รับชำระเงินและปิดบิลแล้ว'
@@ -80,6 +86,8 @@ export default function Counter() {
     );
     await refresh();
     const detail = await api(`/bills/${data.bill.id}`);
+    setBill(detail.bill);
+    setBillChanges(detail.changes || []);
     setTickets(detail.tickets);
   });
   const disabled = command.busy || !!command.pending || detailLoading;
@@ -87,11 +95,33 @@ export default function Counter() {
   const hasDraft = !bill || selectedItems.length > 0;
   const canPay = payment && bill && paymentPreview(bill.totalSatang, payment).valid;
   const activeItems = catalog.filter((item) => item.active);
+  const mainItemIds = [
+    ...(bill?.items || []).filter((item) => item.kind === 'MAIN').map((item) => item.itemId),
+    ...catalog.filter((item) => item.kind === 'MAIN' && basket[item.id] > 0).map((item) => item.id),
+  ];
+  const packageKey = [...new Set(mainItemIds)].sort().join(',');
+  useEffect(() => {
+    const allowed = new Set(
+      addonGroups(catalog, packageKey.split(',')).flatMap((group) =>
+        group.items.map((item) => item.id),
+      ),
+    );
+    setBasket((current) => {
+      const invalid = catalog.filter(
+        (item) => item.kind === 'ADDON' && current[item.id] && !allowed.has(item.id),
+      );
+      if (!invalid.length) return current;
+      const next = { ...current };
+      invalid.forEach((item) => delete next[item.id]);
+      return next;
+    });
+  }, [catalog, packageKey]);
   const basketTotal = catalog.reduce(
     (total, item) => total + item.priceSatang * (basket[item.id] || 0),
     0,
   );
   function newBill() {
+    setBillChanges([]);
     selection.current++;
     setDetailLoading(false);
     setBill(null);
@@ -104,6 +134,7 @@ export default function Counter() {
     setNotice('');
   }
   async function selectBill(next, checkout = false) {
+    setBillChanges([]);
     const request = ++selection.current;
     setDetailLoading(true);
     setBill(next);
@@ -117,11 +148,14 @@ export default function Counter() {
       const detail = await api(`/bills/${next.id}`);
       if (request !== selection.current) return;
       setBill(detail.bill);
+      setBillChanges(detail.changes || []);
       setTickets(detail.tickets);
       setBills((current) => current.map((row) => (row.id === detail.bill.id ? detail.bill : row)));
       setError('');
       if (checkout && detail.bill.status === 'OPEN') {
-        if (detail.tickets.some((ticket) => ticket.status !== 'DONE')) {
+        if (detail.changes?.some((change) => change.status === 'PENDING')) {
+          setError('รอแอดมินแก้ไขบิลก่อนรับชำระ');
+        } else if (detail.tickets.some((ticket) => ['NEW', 'PREPARING'].includes(ticket.status))) {
           setError('ยังมีรายการรออาหาร กรุณารอครัวจัดเตรียมเสร็จก่อนรับชำระ');
         } else
           setPayment({
@@ -267,12 +301,22 @@ export default function Counter() {
               </div>
             ) : (
               <>
-                <MenuPicker
-                  items={activeItems.filter((item) => item.kind === kind)}
-                  basket={basket}
-                  setBasket={setBasket}
-                  disabled={disabled}
-                />
+                {kind === 'ADDON' ? (
+                  <GroupedMenuPicker
+                    items={activeItems.filter((item) => item.kind === 'ADDON')}
+                    mainItemIds={mainItemIds}
+                    basket={basket}
+                    setBasket={setBasket}
+                    disabled={disabled}
+                  />
+                ) : (
+                  <MenuPicker
+                    items={activeItems.filter((item) => item.kind === kind)}
+                    basket={basket}
+                    setBasket={setBasket}
+                    disabled={disabled}
+                  />
+                )}
                 {!activeItems.some((item) => item.kind === kind) && (
                   <div className="p2-panel p2-empty">
                     ยังไม่มี{kind === 'MAIN' ? 'แพ็กเกจหลัก' : 'เมนูรอง'}ที่เปิดขาย{' '}
@@ -313,7 +357,7 @@ export default function Counter() {
             )}
           </div>
         </section>
-        <aside className="p2-panel p2-bill-panel">
+        <aside className={`p2-panel p2-bill-panel ${payment ? 'p2-bill-panel-paying' : ''}`}>
           <div className="p2-panel-head">
             <h2>
               <ReceiptText size={17} />
@@ -324,6 +368,32 @@ export default function Counter() {
             )}
           </div>
           <div className="p2-bill-scroll" aria-label="รายละเอียดบิล">
+            {bill && (
+              <>
+                {billChanges.some((change) => change.status === 'PENDING') ? (
+                  <p className="p2-notice">
+                    แจ้งแอดมินแล้ว รอแก้ไขบิล · แตะโต๊ะอีกครั้งเพื่อโหลดผลล่าสุด
+                  </p>
+                ) : (
+                  <RequestBillCorrection
+                    key={bill.id}
+                    bill={bill}
+                    disabled={disabled}
+                    onSent={() => selectBill(bill)}
+                  />
+                )}
+                {billChanges
+                  .filter((change) => change.status === 'RESOLVED')
+                  .map((change) => (
+                    <p key={change.id} className="p2-notice">
+                      แอดมินแก้ไขแล้ว: {change.resolutionReason}
+                      {change.differenceSatang !== 0 && change.settlement !== 'NONE'
+                        ? ` · ${change.differenceSatang < 0 ? 'คืนเงิน' : 'รับเพิ่ม'} ฿${money(Math.abs(change.differenceSatang))} (${change.settlement === 'CASH' ? 'เงินสด' : 'เงินโอน'})`
+                        : ''}
+                    </p>
+                  ))}
+              </>
+            )}
             {payment ? (
               <PaymentForm
                 bill={bill}
@@ -440,7 +510,7 @@ export default function Counter() {
                 )}
                 {bill && (
                   <div className="p2-bill-tools">
-                    <button className="p2-secondary" onClick={() => setPrintBill(bill)}>
+                    <button className="p2-secondary" onClick={() => setPrintBill({ bill })}>
                       <Printer size={16} />
                       พิมพ์ใบเสร็จ
                     </button>
@@ -470,7 +540,13 @@ export default function Counter() {
           </div>
         </aside>
       </div>
-      {printBill && <Receipt bill={printBill} onClose={() => setPrintBill(null)} />}
+      {printBill && (
+        <Receipt
+          key={`${printBill.bill.id}:${printBill.autoPrintKey || 'manual'}`}
+          {...printBill}
+          onClose={() => setPrintBill(null)}
+        />
+      )}
     </div>
   );
 }

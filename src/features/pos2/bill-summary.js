@@ -3,6 +3,7 @@
 export function receiptLines(items) {
   const lines = new Map();
   for (const item of items) {
+    if (item.kind === 'ADDON' && item.priceSatang === 0) continue;
     const key = JSON.stringify([item.itemId, item.name, item.kind, item.priceSatang]);
     const previous = lines.get(key);
     if (previous) previous.quantity += item.quantity;

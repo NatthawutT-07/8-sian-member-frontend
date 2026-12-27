@@ -30,7 +30,7 @@ export function useCommand(scope, onSuccess) {
       remember(operation);
       const data = await api(operation.path, 'POST', operation.body);
       remember(null);
-      await onSuccess(data);
+      await onSuccess(data, operation);
     } catch (e) {
       if (e.status && e.status < 500) remember(null);
       setError(e.message);
