@@ -39,6 +39,7 @@ export async function api(path, method = 'GET', body) {
     if (response.status === 401) window.dispatchEvent(new Event('pos2-session-expired'));
     const error = new Error(data.message || 'ทำรายการไม่สำเร็จ');
     error.status = response.status;
+    error.retryAfter = Number(data.retryAfter || response.headers.get('Retry-After')) || 0;
     throw error;
   }
   return data;

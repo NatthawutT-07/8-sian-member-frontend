@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChefHat, RefreshCw, Check, ClipboardList } from 'lucide-react';
 import { api } from './api.js';
 import KitchenCancellation from './KitchenCancellation.jsx';
+import { kitchenCheckKey, readKitchenChecks, saveKitchenChecks, toggleKitchenCheck } from './kitchen-checklist.js';
 
 const filters = [
   ['ALL', 'ทั้งหมด'],
@@ -22,6 +23,8 @@ export default function Kitchen() {
   const [loadedAt, setLoadedAt] = useState(null);
   const [cancelling, setCancelling] = useState(null);
   const [notice, setNotice] = useState('');
+  const [checkedItems, setCheckedItems] = useState(readKitchenChecks);
+  useEffect(() => { saveKitchenChecks(checkedItems); }, [checkedItems]);
   const alive = useRef(false);
   const latest = useRef(0);
   const mutating = useRef(false);
@@ -230,16 +233,27 @@ export default function Kitchen() {
                 <div className="p2-kitchen-food-heading">
                   <span>รายการอาหาร</span>
                   <span>
+                    เช็กแล้ว {selected.items.filter((_, index) => checkedItems[kitchenCheckKey(selected, index)]).length}/{selected.items.length} ·{' '}
                     {selected.items.reduce((total, item) => total + item.quantity, 0)} ที่
                   </span>
                 </div>
                 <ul className="p2-kitchen-foods">
-                  {selected.items.map((item, index) => (
-                    <li key={index}>
-                      <span>{item.name}</span>
+                  {selected.items.map((item, index) => {
+                    const key = kitchenCheckKey(selected, index);
+                    const checked = !!checkedItems[key];
+                    return <li key={key} className={checked ? 'is-checked' : ''}>
+                      <button
+                        type="button"
+                        className="p2-kitchen-food-check"
+                        aria-pressed={checked}
+                        aria-label={`${checked ? 'เอาเครื่องหมายออก' : 'เช็กว่าทำแล้ว'} ${item.name}`}
+                        title="เช็กเฉพาะเครื่องนี้ ไม่เปลี่ยนสถานะออเดอร์"
+                        onClick={() => setCheckedItems(current => toggleKitchenCheck(current, key))}
+                      ><Check size={16} aria-hidden="true" /></button>
+                      <span className="p2-kitchen-food-name">{item.name}</span>
                       <strong>× {item.quantity}</strong>
-                    </li>
-                  ))}
+                    </li>;
+                  })}
                 </ul>
                 {selected.note && (
                   <p className="p2-kitchen-note">

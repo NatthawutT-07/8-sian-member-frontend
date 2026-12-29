@@ -118,6 +118,7 @@ export default function AdminPage() {
           )}
         </div>
         <AdminSummary overview={overview} />
+        <a className="admin-secondary" href="/pos-v2/manage">แดชบอร์ดยอดขาย / คำสั่งซื้อ POS V2</a>
         <nav className="admin-tabs">
           {[
             ['members', 'สมาชิก', Users],

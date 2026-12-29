@@ -1,3 +1,4 @@
+import SalesDashboard from './SalesDashboard.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Pencil, Plus, Save, X } from 'lucide-react';
 import { bahtToSatang, money } from './api.js';
@@ -13,7 +14,7 @@ const empty = { name: '', kind: 'MAIN', price: '', active: true, sortOrder: 0, c
 export default function Manage() {
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [panel, setPanel] = useState('items');
+  const [panel, setPanel] = useState('dashboard');
   const [changeCount, setChangeCount] = useState(0);
   useEffect(() => {
     let active = true;
@@ -178,6 +179,7 @@ export default function Manage() {
         <span className="p2-badge">{items.length} รายการ</span>
       </PageTitle>
       <div className="p2-manage-switcher" role="group" aria-label="จัดการเมนูและหมวดหมู่">
+        <button type="button" className={panel === 'dashboard' ? 'active' : ''} disabled={busy} onClick={() => setPanel('dashboard')}>แดชบอร์ดยอดขาย / กะ</button>
         <button
           type="button"
           className={panel === 'items' ? 'active' : ''}
@@ -212,7 +214,7 @@ export default function Manage() {
           ยกเลิกจากครัว / เหตุผลลัด
         </button>
       </div>
-      {panel === 'cancellations' ? (
+      {panel === 'dashboard' ? <SalesDashboard /> : panel === 'cancellations' ? (
         <KitchenCancellationsAdmin />
       ) : panel === 'bills' ? (
         <BillCorrections />

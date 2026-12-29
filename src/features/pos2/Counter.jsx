@@ -1,3 +1,4 @@
+import ShiftPanel from './ShiftPanel.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Plus, RefreshCw, Printer, Send, ReceiptText } from 'lucide-react';
 import { api, money, statusName } from './api.js';
@@ -200,6 +201,7 @@ export default function Counter() {
   }
   return (
     <div className="p2-counter-screen">
+      <details className="p2-shift-control"><summary>เปิด / ปิดกะ</summary><ShiftPanel /></details>
       <h1 className="p2-sr-only">เคาน์เตอร์หน้าร้าน</h1>
       <div className="p2-counter-alerts">
         {error && (

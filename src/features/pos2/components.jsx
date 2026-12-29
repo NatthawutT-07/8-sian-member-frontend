@@ -34,7 +34,14 @@ function MenuPhoto({ item }) {
     </div>
   );
 }
-export function MenuPicker({ items, basket, setBasket, disabled, showImages = false }) {
+export function MenuPicker({
+  items,
+  basket,
+  setBasket,
+  disabled,
+  showImages = false,
+  maxQuantity = 100,
+}) {
   return (
     <div className="p2-menu-grid">
       {items.map((item) => {
@@ -69,7 +76,7 @@ export function MenuPicker({ items, basket, setBasket, disabled, showImages = fa
               <button
                 type="button"
                 aria-label={`เพิ่ม ${item.name}`}
-                disabled={disabled || quantity >= 100}
+                disabled={disabled || quantity >= maxQuantity}
                 onClick={() => setBasket({ ...basket, [item.id]: quantity + 1 })}
               >
                 <Plus size={16} />
@@ -114,6 +121,7 @@ export function GroupedMenuPicker({
   setBasket,
   disabled,
   showImages = false,
+  maxQuantity = 100,
 }) {
   const [selected, setSelected] = useState('ALL');
   const groups = addonGroups(items, mainItemIds);
@@ -160,6 +168,7 @@ export function GroupedMenuPicker({
               setBasket={setBasket}
               disabled={disabled}
               showImages={showImages}
+              maxQuantity={maxQuantity}
             />
           </section>
         ))}

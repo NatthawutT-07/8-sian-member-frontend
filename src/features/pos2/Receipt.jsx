@@ -17,7 +17,7 @@ export default function Receipt({ bill, autoPrintKey, onClose }) {
   const doc = receiptDocument(bill, printedAt);
   const entry = doc.mode === 'ENTRY';
   const orderUrl = publicOrderUrl(bill.orderToken);
-  async function print({ automatic = false, key = operationKey() } = {}) {
+  async function print({ key = operationKey() } = {}) {
     if (printingNow.current) return;
     printingNow.current = true;
     setPrinting(true);
@@ -25,16 +25,16 @@ export default function Receipt({ bill, autoPrintKey, onClose }) {
     setPrintNotice('');
     setPrintedAt(new Date());
     try {
+      // Let the receipt and QR appear on screen before invoking either printer.
+      await document.fonts.ready;
+      await Promise.all(
+        [...modal.current.querySelectorAll('img')].map((image) => image.decode()),
+      );
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       if (isAndroid) {
         const result = await android('printBill', { billId: bill.id, key, mode: doc.mode });
         setPrintNotice(result.warning || 'ส่งข้อมูลเข้าเครื่องพิมพ์แล้ว');
-        if (automatic && !entry && result.sent && !result.warning) onClose();
       } else {
-        await document.fonts.ready;
-        await Promise.all(
-          [...modal.current.querySelectorAll('img')].map((image) => image.decode()),
-        );
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         window.print();
         setPrintNotice('เปิดหน้าต่างพิมพ์แล้ว หากต้องพิมพ์ซ้ำให้ตรวจใบเดิมก่อน');
       }
@@ -66,13 +66,15 @@ export default function Receipt({ bill, autoPrintKey, onClose }) {
     };
   }, [orderUrl, entry]);
   useEffect(() => {
-    if (!autoPrintKey || automaticStarted.current || (!isAndroid && entry && !qr)) return;
+    if (!autoPrintKey || automaticStarted.current || (entry && !qr)) return;
     automaticStarted.current = true;
-    if (!claimAutomaticPrint(isAndroid ? localStorage : sessionStorage, autoPrintKey)) {
+    let storage;
+    try { storage = isAndroid ? localStorage : sessionStorage; } catch { /* Use in-memory deduplication. */ }
+    if (!claimAutomaticPrint(storage, autoPrintKey)) {
       setPrintNotice('เคยเรียกพิมพ์อัตโนมัติสำหรับรายการนี้แล้ว กรุณาตรวจใบเดิมก่อนพิมพ์ซ้ำ');
       return;
     }
-    void print({ automatic: true, key: autoPrintKey });
+    void print({ key: autoPrintKey });
   }, [autoPrintKey, qr, entry]);
   useEffect(() => {
     const previousFocus = document.activeElement,
@@ -127,7 +129,7 @@ export default function Receipt({ bill, autoPrintKey, onClose }) {
               onClick={() => print()}
               disabled={printing || (entry && !qr)}
             >
-              {printing ? 'กำลังส่งงานพิมพ์…' : entry ? 'พิมพ์ใบเปิดโต๊ะ' : 'พิมพ์ใบเสร็จ'}
+              {printing ? 'กำลังส่งงานพิมพ์…' : autoPrintKey ? 'พิมพ์ซ้ำ' : entry ? 'พิมพ์ใบเปิดโต๊ะ' : 'พิมพ์ใบเสร็จ'}
             </button>
           </div>
           {error && <p role="alert">{error}</p>}
@@ -139,7 +141,7 @@ export default function Receipt({ bill, autoPrintKey, onClose }) {
           <div className="p2-receipt" data-document-type={doc.mode}>
             {entry && (
               <div className="p2-receipt-qr">
-                {qr && <img src={qr} width="200" height="200" alt="QR สำหรับสั่งอาหารโต๊ะนี้" />}
+                {qr && <img src={qr} width="240" height="240" alt="QR สำหรับสั่งอาหารโต๊ะนี้" />}
                 <h3>สแกนเพื่อสั่งอาหาร</h3>
               </div>
             )}
@@ -148,8 +150,8 @@ export default function Receipt({ bill, autoPrintKey, onClose }) {
                 <img
                   className="p2-receipt-logo"
                   src={doc.shop.logo}
-                  width="64"
-                  height="64"
+                  width="128"
+                  height="117"
                   alt="โลโก้ 8 เซียนราชาหมูกระทะ"
                 />
               )}

@@ -1,16 +1,22 @@
 // Record the attempt before invoking the printer. An uncertain hardware result is
 // reviewed manually; a replayed business operation must never print automatically twice.
+const attempted = new Set();
 export function claimAutomaticPrint(storage, key) {
-  if (!key) return false;
+  if (!key || attempted.has(key)) return false;
   try {
     const previous = JSON.parse(storage.getItem('pos2-auto-print-attempts') || '[]');
     const keys = Array.isArray(previous) ? previous : [];
-    if (keys.includes(key)) return false;
+    if (keys.includes(key)) {
+      attempted.add(key);
+      return false;
+    }
     storage.setItem('pos2-auto-print-attempts', JSON.stringify([...keys, key].slice(-400)));
-    return true;
   } catch {
-    return false;
+    // Printing must still start when browser storage is unavailable or corrupt.
+    // The current page retains the claim; native print jobs also deduplicate by key.
   }
+  attempted.add(key);
+  return true;
 }
 export function automaticPrintFor(operation) {
   return operation &&

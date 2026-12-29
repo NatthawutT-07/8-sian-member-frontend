@@ -5,6 +5,7 @@ const server = await createServer({
   root: fileURLToPath(new URL('..', import.meta.url)),
   server: { middlewareMode: true, hmr: false },
   appType: 'custom',
+  optimizeDeps: { noDiscovery: true, include: [] },
 });
 try {
   const { paymentPayload, paymentPreview } = await server.ssrLoadModule(
@@ -22,6 +23,17 @@ try {
   };
   assert.equal(claimAutomaticPrint(storage, 'once'), true);
   assert.equal(claimAutomaticPrint(storage, 'once'), false);
+  const unavailableStorage = { getItem() { throw new Error('Storage blocked'); } };
+  assert.equal(claimAutomaticPrint(unavailableStorage, 'blocked-storage'), true);
+  assert.equal(claimAutomaticPrint(unavailableStorage, 'blocked-storage'), false);
+  assert.equal(claimAutomaticPrint(undefined, 'missing-storage'), true);
+  assert.equal(claimAutomaticPrint(undefined, 'missing-storage'), false);
+  const corruptStorage = { getItem: () => '{broken', setItem() {} };
+  assert.equal(claimAutomaticPrint(corruptStorage, 'corrupt-storage'), true);
+  assert.equal(claimAutomaticPrint(corruptStorage, 'corrupt-storage'), false);
+  const fullStorage = { getItem: () => '[]', setItem() { throw new Error('Quota exceeded'); } };
+  assert.equal(claimAutomaticPrint(fullStorage, 'full-storage'), true);
+  assert.equal(claimAutomaticPrint(fullStorage, 'full-storage'), false);
   assert.equal(automaticPrintFor({ path: '/bills', body: { key: 'open' } }), 'open');
   assert.equal(
     automaticPrintFor({
