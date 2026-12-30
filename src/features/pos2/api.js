@@ -1,4 +1,5 @@
 import { android, isAndroid } from './android.js';
+import { readApiResponse } from './api-response.js';
 
 const baseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
@@ -17,6 +18,8 @@ export async function api(path, method = 'GET', body) {
       if (result.status === 401) window.dispatchEvent(new Event('pos2-session-expired'));
       const error = new Error(result.data?.message || 'ทำรายการไม่สำเร็จ');
       error.status = result.status;
+      error.code = result.data?.code;
+      error.retryAfter = Number(result.data?.retryAfter) || 0;
       throw error;
     }
     return result.data;
@@ -34,15 +37,8 @@ export async function api(path, method = 'GET', body) {
   } catch {
     throw new Error('เชื่อมต่อไม่สำเร็จ กรุณาลองอีกครั้ง');
   }
-  const data = await response.json();
-  if (!response.ok) {
-    if (response.status === 401) window.dispatchEvent(new Event('pos2-session-expired'));
-    const error = new Error(data.message || 'ทำรายการไม่สำเร็จ');
-    error.status = response.status;
-    error.retryAfter = Number(data.retryAfter || response.headers.get('Retry-After')) || 0;
-    throw error;
-  }
-  return data;
+  if (response.status === 401) window.dispatchEvent(new Event('pos2-session-expired'));
+  return readApiResponse(response);
 }
 
 export const money = (satang) =>
