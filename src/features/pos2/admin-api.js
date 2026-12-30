@@ -18,5 +18,6 @@ export const uploadCatalogImage = (id, image) =>
   ownerRequest(`/pos2/catalog/${id}/image`, {
     method: 'PUT',
     headers: { 'Content-Type': image.type },
+    signal: AbortSignal.timeout(60000),
     body: image,
   });

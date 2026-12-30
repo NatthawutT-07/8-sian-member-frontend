@@ -63,7 +63,7 @@ export default function Manage() {
     setError('');
     setNotice('');
     try {
-      setImageFile(await prepareMenuImage(file));
+      setImageFile(await prepareMenuImage(file, { thumbnail: true }));
       setRemoveImage(false);
     } catch (error) {
       setError(error.message);
@@ -144,7 +144,7 @@ export default function Manage() {
     setBusy(true);
     setError('');
     setNotice('');
-    let saved = false;
+    let savedItem;
     try {
       const body = {
         name: form.name.trim(),
@@ -156,17 +156,21 @@ export default function Manage() {
       };
       const data = await api(id ? `/catalog/${id}` : '/catalog', id ? 'PUT' : 'POST', body);
       // Retain the saved ID if image upload fails: retry edits the same menu.
-      setId(data.item.id);
-      saved = true;
-      if (imageFile) await uploadCatalogImage(data.item.id, imageFile);
-      else if (removeImage) await api(`/catalog/${data.item.id}/image`, 'DELETE');
-      await load();
+      savedItem = data.item;
+      setId(savedItem.id);
+      if (imageFile) savedItem = (await uploadCatalogImage(savedItem.id, imageFile)).item;
+      else if (removeImage) savedItem = (await api(`/catalog/${savedItem.id}/image`, 'DELETE')).item;
+      setItems((previous) =>
+        [...previous.filter((item) => item.id !== savedItem.id), savedItem].sort(
+          (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'th'),
+        ),
+      );
       reset();
       setNotice('บันทึกเมนูแล้ว ราคาบิลที่เปิดไว้ก่อนหน้าจะคงเดิม');
     } catch (e) {
       setError(
-        saved
-          ? `บันทึกเมนูแล้ว แต่การอัปเดตรูปหรือโหลดข้อมูลไม่สำเร็จ: ${e.message} กดบันทึกอีกครั้งเพื่อลองเมนูเดิม`
+        savedItem
+          ? `บันทึกเมนูแล้ว แต่${removeImage ? 'ลบ' : 'อัปโหลด'}รูปไม่สำเร็จ: ${e.message} กดบันทึกอีกครั้งเพื่อลองเมนูเดิม`
           : e.message,
       );
     } finally {
@@ -356,7 +360,10 @@ export default function Manage() {
                           accept="image/jpeg,image/png,image/webp"
                           onChange={chooseImage}
                         />
-                        <small>JPG, PNG หรือ WebP · ย่อรูปอัตโนมัติ · ต้นฉบับไม่เกิน 15 MB</small>
+                        <small>
+                          JPG, PNG หรือ WebP · ต้นฉบับไม่เกิน 15 MB · ย่ออัตโนมัติไม่เกิน 480 px
+                          {imageFile && ` · พร้อมอัปโหลด ${Math.ceil(imageFile.size / 1024)} KB`}
+                        </small>
                       </label>
                       {currentImage && (
                         <div className="p2-menu-image-preview">
