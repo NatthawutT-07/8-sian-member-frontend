@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ownerApi } from './admin-api.js';
 import Manage from './Manage.jsx';
+import './sales-dashboard.css';
 
 export default function ManagePage() {
   const [admin, setAdmin] = useState(null);
@@ -105,15 +106,15 @@ export default function ManagePage() {
     );
   return (
     <>
-      <header className="p2-header">
+      <header className="p2-header p2-admin-header">
         <a className="p2-brand" href="/pos-v2/counter">
           <span className="p2-brand-mark">8</span>POS V2 · หลังบ้าน
         </a>
         <button className="p2-secondary" disabled={busy} onClick={signOut}>
-          ออกจากระบบแอดมิน · {admin.username}
+          <span>{admin.username}</span> ออกจากระบบ
         </button>
       </header>
-      <main className="p2-main">
+      <main className="p2-main p2-admin-main">
         {error && (
           <p role="alert" className="p2-alert">
             {error}

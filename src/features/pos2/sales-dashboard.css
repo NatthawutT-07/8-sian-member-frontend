@@ -1,0 +1,229 @@
+.p2-admin-main .p2-manage-switcher select { display: none; }
+.p2-admin-header button { min-width: 0; }
+.p2-admin-header button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 24vw;
+}
+.p2-admin-main:has(.p2-sales) { max-width: 1300px; }
+.p2-sales {
+  --sales-muted: #6a635b;
+  --sales-accent: #b44320;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.p2-sales-heading, .p2-sales-pages, .p2-sales-counts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.p2-sales-heading p, .p2-sales-caption, .p2-sales small, .p2-sales dt {
+  color: var(--sales-muted);
+  font-size: 14px;
+}
+.p2-sales-heading .p2-secondary { min-height: 44px; flex-shrink: 0; }
+.p2-sales-period, .p2-sales-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.p2-sales-period { margin: 18px 0; }
+.p2-sales-period button, .p2-sales-tabs button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 18px;
+  background: #fff;
+  color: #51483e;
+  border: 1px solid #dcd4c9;
+  border-radius: 9px;
+}
+.p2-sales-period [aria-pressed="true"], .p2-sales-period [aria-expanded="true"] {
+  background: var(--sales-accent);
+  color: white;
+  border-color: var(--sales-accent);
+}
+.p2-sales-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.p2-sales .p2-sales-range label { margin: 0; min-width: 0; }
+.p2-sales-range input[type="date"] {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+}
+.p2-sales-range button { min-height: 45px; }
+.p2-sales-totals, .p2-sales-counts, .p2-sales-shift dl {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 14px;
+}
+.p2-sales-totals > div, .p2-sales-detail {
+  background: white;
+  border: 1px solid var(--p2-line);
+  border-radius: 15px;
+  min-width: 0;
+  padding: clamp(16px, 2vw, 26px);
+}
+.p2-sales-totals > div { display: grid; align-content: center; gap: 10px; }
+.p2-sales-totals span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sales-muted);
+  font-weight: 600;
+}
+.p2-sales-totals svg { color: #437055; }
+.p2-sales-totals > div:last-child svg { color: #416c95; }
+.p2-sales-totals strong { font-size: clamp(22px, 2.4vw, 33px); line-height: 1.25; }
+.p2-sales-totals .p2-sales-net {
+  background: #2b312b;
+  border-color: #2b312b;
+  color: white;
+}
+.p2-sales-net span { color: #f3eadc; }
+.p2-sales-net strong { font-size: clamp(28px, 3vw, 42px); }
+.p2-sales dd { margin: 0; font-weight: 700; }
+.p2-sales .p2-sales-counts { margin: 18px 0 6px; }
+.p2-sales-counts > div { min-width: 0; flex-wrap: wrap; }
+.p2-sales-counts > div + div { padding-left: 16px; border-left: 1px solid #d9d4ca; }
+.p2-sales-counts dd { font-size: 18px; }
+.p2-sales .p2-sales-caption { font-size: 13px; margin: 8px 0; }
+.p2-sales-detail { margin-top: 22px; padding-block: 0; }
+.p2-sales-tabs {
+  border-bottom: 1px solid var(--p2-line);
+  gap: 20px;
+}
+.p2-sales-tabs button {
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  font-size: 17px;
+  font-weight: 650;
+  padding: 15px 4px;
+}
+.p2-sales-tabs [aria-pressed="true"] {
+  color: var(--sales-accent);
+  border-color: currentColor;
+}
+.p2-sales-shift + .p2-sales-shift { border-top: 1px solid var(--p2-line); }
+.p2-sales-shift summary {
+  display: grid;
+  grid-template-columns: auto 1.6fr 1fr 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  list-style: none;
+  cursor: pointer;
+}
+.p2-sales-shift summary::-webkit-details-marker { display: none; }
+.p2-sales-shift[open] summary svg { transform: rotate(180deg); }
+.p2-sales-open, .p2-sales-closed {
+  font-size: 13px;
+  font-weight: 650;
+  padding: 4px 10px;
+  border-radius: 6px;
+  color: #30643d;
+  background: #e6f3e8;
+}
+.p2-sales-closed { color: #655e54; background: #f3f1ed; }
+.p2-sales-shift-total, .p2-sales-balance { text-align: right; }
+.p2-sales-balance[data-short="true"] { color: #ac3015; font-weight: 650; }
+.p2-sales-shift dl {
+  background: #f7f7f3;
+  border-radius: 10px;
+  padding: 16px;
+  margin: 0 0 16px;
+}
+.p2-sales .p2-sales-note { padding-bottom: 16px; white-space: pre-wrap; }
+.p2-sales .p2-sales-empty { text-align: center; color: var(--sales-muted); padding: 32px 0; }
+.p2-sales-payments { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.p2-sales-payments th, .p2-sales-payments td {
+  padding: 14px 8px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--p2-line);
+}
+.p2-sales-payments th { color: var(--sales-muted); font-size: 14px; }
+.p2-sales-payments :is(th,td):nth-last-child(-n+2) { text-align: right; }
+.p2-sales-payments tr:last-child td { border: 0; }
+.p2-sales-pages { padding: 14px 0; border-top: 1px solid var(--p2-line); }
+@media (max-width: 840px) {
+  .p2-admin-main .p2-manage-switcher { margin-bottom: 16px; }
+  .p2-admin-main .p2-manage-switcher button { display: none; }
+  .p2-admin-main .p2-manage-switcher select { display: block; font-size: 16px; width: 100%; }
+  .p2-sales-totals, .p2-sales-counts, .p2-sales-shift dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .p2-sales-net, .p2-sales-counts > div:last-child { grid-column: 1 / -1; }
+  .p2-sales-counts > div { display: grid; gap: 2px; }
+  .p2-sales-counts > div:last-child {
+    display: flex;
+    border: 0;
+    border-top: 1px solid var(--p2-line);
+    padding: 10px 0 0;
+  }
+  .p2-sales-shift summary { grid-template-columns: auto 1fr auto; gap: 8px; }
+  .p2-sales-shift summary svg { grid-column: 3; grid-row: 1; }
+  .p2-sales-shift-total { text-align: left; grid-column: 1 / 3; }
+  .p2-sales-shift-total small { display: inline; margin-left: 10px; }
+  .p2-sales-balance { grid-column: 1 / -1; text-align: left; font-size: 14px; }
+  .p2-sales-shift summary > span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .p2-sales-payments, .p2-sales-payments tbody { display: block; }
+  .p2-sales-payments thead { display: none; }
+  .p2-sales-payments tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 14px 0;
+    gap: 4px 8px;
+  }
+  .p2-sales-payments tr + tr { border-top: 1px solid var(--p2-line); }
+  .p2-sales-payments td { padding: 0; border: 0; }
+  .p2-sales-payments td:nth-child(2) { grid-column: 1 / -1; color: var(--sales-muted); font-size: 13px; }
+  .p2-sales-payments td:nth-child(3) { grid-area: 1 / 2; font-size: 14px; }
+  .p2-sales-payments td[data-label] {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .p2-sales-payments td::before { content: attr(data-label); color: var(--sales-muted); }
+}
+@media (max-width: 650px) {
+  .p2-app .p2-admin-header { min-height: 64px; padding: 10px 14px; gap: 6px; }
+  .p2-admin-header .p2-brand { gap: 8px; font-size: 16px; }
+  .p2-admin-header .p2-brand-mark { width: 34px; height: 34px; font-size: 22px; }
+  .p2-admin-header button { padding: 6px 10px; font-size: 13px; }
+  .p2-admin-header button span { display: none; }
+  .p2-app .p2-admin-main { padding: 12px; }
+  .p2-sales-period { display: grid; grid-template-columns: repeat(4, auto) 44px; margin: 12px 0; gap: 4px; }
+  .p2-sales-period button { padding: 4px 2px; font-size: 14px; }
+  .p2-sales-period button:last-child span { display: none; }
+  .p2-sales-range button { grid-column: 1 / -1; }
+  .p2-sales-range { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .p2-sales-range input[type="date"] { padding-inline: 5px; }
+  .p2-sales-totals > div { padding: 13px; gap: 5px; }
+  .p2-sales-totals strong { font-size: clamp(16px, 4.8vw, 22px); }
+  .p2-sales-net strong { font-size: 30px; }
+  .p2-sales-detail { margin-top: 16px; padding-inline: 12px; }
+  .p2-sales-tabs { gap: 12px; }
+  .p2-sales-tabs button { flex: 1; padding: 12px 0; font-size: 15px; }
+  .p2-sales-pages button { padding: 8px 10px; }
+}
+@media (max-width: 360px) {
+  .p2-sales-period button { font-size: 13px; }
+  .p2-sales-totals > div { padding: 12px 9px; }
+  .p2-sales-totals span { gap: 4px; font-size: 14px; }
+}

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChefHat, RefreshCw, Check, ClipboardList } from 'lucide-react';
 import { api } from './api.js';
+import { apiAssetUrl } from '../../lib/api.js';
+import { isAndroid } from './android.js';
 import KitchenCancellation from './KitchenCancellation.jsx';
 import { kitchenCheckKey, readKitchenChecks, saveKitchenChecks, toggleKitchenCheck } from './kitchen-checklist.js';
 
@@ -14,8 +16,33 @@ const queueLabel = (ticket) =>
 const clock = (value) =>
   new Date(value).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
 
+function KitchenPhoto({ name, path }) {
+  const dialog = useRef(null);
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  const src = isAndroid ? `https://api.8sianracha.com${path}` : apiAssetUrl(path);
+  return (
+    <>
+      <button
+        className="p2-food-thumbnail"
+        type="button"
+        aria-label={`ขยายรูป ${name}`}
+        onClick={() => dialog.current.showModal()}
+      >
+        <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
+      </button>
+      <dialog className="p2-food-preview" ref={dialog} aria-label={name}
+        onClick={() => dialog.current.close()}>
+        <img src={src} alt={name} loading="lazy" />
+        <button type="button">ปิดรูป</button>
+      </dialog>
+    </>
+  );
+}
+
 export default function Kitchen() {
   const [tickets, setTickets] = useState([]);
+  const [imageUrls, setImageUrls] = useState({});
   const [filter, setFilter] = useState('ALL');
   const [selectedId, setSelectedId] = useState(null);
   const [error, setError] = useState('');
@@ -31,6 +58,13 @@ export default function Kitchen() {
   const list = useRef(null);
   const visible = tickets.filter((ticket) => filter === 'ALL' || ticket.status === filter);
   const selected = visible.find((ticket) => ticket.id === selectedId) || visible[0];
+  // Use the price at order time and keep original line indices for the local checklist.
+  const included = [];
+  const addOns = [];
+  selected?.items.forEach((item, index) => {
+    const group = item.priceSatang === 0 ? included : addOns;
+    group.push({ item, index });
+  });
 
   async function load() {
     const request = ++latest.current;
@@ -38,6 +72,7 @@ export default function Kitchen() {
       const data = await api('/kitchen');
       if (alive.current && request === latest.current) {
         setTickets(data.tickets);
+        setImageUrls(data.imageUrls || {});
         setLoadedAt(new Date());
         setError('');
       }
@@ -237,24 +272,37 @@ export default function Kitchen() {
                     {selected.items.reduce((total, item) => total + item.quantity, 0)} ที่
                   </span>
                 </div>
-                <ul className="p2-kitchen-foods">
-                  {selected.items.map((item, index) => {
-                    const key = kitchenCheckKey(selected, index);
-                    const checked = !!checkedItems[key];
-                    return <li key={key} className={checked ? 'is-checked' : ''}>
-                      <button
-                        type="button"
-                        className="p2-kitchen-food-check"
-                        aria-pressed={checked}
-                        aria-label={`${checked ? 'เอาเครื่องหมายออก' : 'เช็กว่าทำแล้ว'} ${item.name}`}
-                        title="เช็กเฉพาะเครื่องนี้ ไม่เปลี่ยนสถานะออเดอร์"
-                        onClick={() => setCheckedItems(current => toggleKitchenCheck(current, key))}
-                      ><Check size={16} aria-hidden="true" /></button>
-                      <span className="p2-kitchen-food-name">{item.name}</span>
-                      <strong>× {item.quantity}</strong>
-                    </li>;
-                  })}
-                </ul>
+                <div className="p2-kitchen-columns">
+                  {[
+                    { title: 'แพ็กเกจหมูกระทะ', lines: included },
+                    { title: 'Add-on', lines: addOns },
+                  ].map(({ title, lines }) => (
+                    <section key={title} aria-label={title}>
+                      <h3>{title}</h3>
+                      {!lines.length && <p>ไม่มีรายการ</p>}
+                      <ul className="p2-kitchen-foods">
+                        {lines.map(({ item, index }) => {
+                          const key = kitchenCheckKey(selected, index);
+                          const checked = !!checkedItems[key];
+                          const photo = imageUrls[item.itemId];
+                          return <li key={key} className={checked ? 'is-checked' : ''}>
+                            <button
+                              type="button"
+                              className="p2-kitchen-food-check"
+                              aria-pressed={checked}
+                              aria-label={`${checked ? 'เอาเครื่องหมายออก' : 'เช็กว่าทำแล้ว'} ${item.name}`}
+                              title="เช็กเฉพาะเครื่องนี้ ไม่เปลี่ยนสถานะออเดอร์"
+                              onClick={() => setCheckedItems(current => toggleKitchenCheck(current, key))}
+                            ><Check size={16} aria-hidden="true" /></button>
+                            {photo && <KitchenPhoto key={photo} name={item.name} path={photo} />}
+                            <span className="p2-kitchen-food-name">{item.name}</span>
+                            <strong>× {item.quantity}</strong>
+                          </li>;
+                        })}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
                 {selected.note && (
                   <p className="p2-kitchen-note">
                     <strong>หมายเหตุ</strong>

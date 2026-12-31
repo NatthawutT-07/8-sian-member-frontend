@@ -10,7 +10,6 @@ import CustomerReview from './CustomerReview.jsx';
 export default function Customer({ token }) {
   const [data, setData] = useState(null);
   const [basket, setBasket] = useState({});
-  const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [closed, setClosed] = useState(false);
@@ -86,7 +85,6 @@ export default function Customer({ token }) {
   }, [token, closed]);
   const command = useCommand(`customer:${token}`, async () => {
     setBasket({});
-    setNote('');
     setNotice('ส่งรายการเข้าครัวแล้ว');
     navigate('orders');
     await load();
@@ -102,7 +100,7 @@ export default function Customer({ token }) {
     e.preventDefault();
     if (!reviewing || !selectedCount || exceedsLimit || disabled) return;
     setNotice('');
-    command.submit(`/order/${token}/items`, { version: data.bill.version, items: selected, note });
+    command.submit(`/order/${token}/items`, { version: data.bill.version, items: selected });
   }
   return (
     <main
@@ -277,8 +275,6 @@ export default function Customer({ token }) {
             <CustomerReview
               basket={basket}
               catalog={data.catalog}
-              note={note}
-              setNote={setNote}
               total={addedTotal}
               count={selectedCount}
               command={command}

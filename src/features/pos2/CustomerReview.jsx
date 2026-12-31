@@ -7,8 +7,6 @@ import { CommandNotice } from './useCommand.jsx';
 export default function CustomerReview({
   basket,
   catalog,
-  note,
-  setNote,
   total,
   count,
   command,
@@ -58,21 +56,10 @@ export default function CustomerReview({
         </header>
         <div className="p2-customer-review-body">
           <CommandNotice command={command} />
-          <Basket basket={basket} catalog={catalog} />
-          <fieldset disabled={disabled}>
-            <button type="button" className="p2-ghost p2-wide" onClick={onClear}>
-              ล้างรายการที่เลือก
-            </button>
-            <label>
-              หมายเหตุถึงครัว
-              <input
-                maxLength={200}
-                placeholder="เช่น ไม่เผ็ด"
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-              />
-            </label>
-          </fieldset>
+          <Basket basket={basket} catalog={catalog} freeFirst />
+          <button type="button" className="p2-ghost p2-wide" disabled={disabled} onClick={onClear}>
+            ล้างรายการที่เลือก
+          </button>
         </div>
         <footer className="p2-customer-review-footer">
           <div className="p2-customer-checkout-total">

@@ -179,10 +179,13 @@ export const basketLines = (basket) =>
   Object.entries(basket)
     .filter(([, quantity]) => quantity > 0)
     .map(([itemId, quantity]) => ({ itemId, quantity }));
-export function Basket({ basket, catalog }) {
+export function Basket({ basket, catalog, freeFirst = false }) {
   const items = catalog
     .filter((item) => basket[item.id])
     .map((item) => ({ ...item, quantity: basket[item.id] }));
   if (!items.length) return <p className="p2-empty">เลือกแพ็กเกจหรือเมนูเพื่อเพิ่มรายการ</p>;
+  if (freeFirst) {
+    items.sort((a, b) => Number(b.priceSatang === 0) - Number(a.priceSatang === 0));
+  }
   return <Lines items={items} />;
 }

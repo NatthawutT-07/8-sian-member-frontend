@@ -16,6 +16,13 @@ export default function Manage() {
   const [categories, setCategories] = useState([]);
   const [panel, setPanel] = useState('dashboard');
   const [changeCount, setChangeCount] = useState(0);
+  const panels = [
+    ['dashboard', 'แดชบอร์ดยอดขาย / กะ'],
+    ['items', 'รายการเมนู'],
+    ['categories', 'หมวดหมู่ Add-on'],
+    ['bills', changeCount ? `คำขอแก้ไขบิล (${changeCount})` : 'คำขอแก้ไขบิล'],
+    ['cancellations', 'ยกเลิกจากครัว / เหตุผลลัด'],
+  ];
   useEffect(() => {
     let active = true;
     const check = () =>
@@ -179,44 +186,27 @@ export default function Manage() {
   }
   return (
     <>
-      <PageTitle eyebrow="ADMIN · แพ็กเกจ เมนู และคำขอแก้ไขบิล" title="จัดการ POS V2">
-        <span className="p2-badge">{items.length} รายการ</span>
-      </PageTitle>
-      <div className="p2-manage-switcher" role="group" aria-label="จัดการเมนูและหมวดหมู่">
-        <button type="button" className={panel === 'dashboard' ? 'active' : ''} disabled={busy} onClick={() => setPanel('dashboard')}>แดชบอร์ดยอดขาย / กะ</button>
-        <button
-          type="button"
-          className={panel === 'items' ? 'active' : ''}
-          disabled={busy}
-          onClick={() => setPanel('items')}
-        >
-          รายการเมนู
-        </button>
-        <button
-          type="button"
-          className={panel === 'categories' ? 'active' : ''}
-          disabled={busy}
-          onClick={() => setPanel('categories')}
-        >
-          หมวดหมู่ Add-on
-        </button>
-        <button
-          type="button"
-          className={panel === 'bills' ? 'active' : ''}
-          disabled={busy}
-          onClick={() => setPanel('bills')}
-        >
-          คำขอแก้ไขบิล {changeCount > 0 ? `(${changeCount})` : ''}
-        </button>
-        <button
-          type="button"
-          className={panel === 'cancellations' ? 'active' : ''}
-          disabled={busy}
-          aria-pressed={panel === 'cancellations'}
-          onClick={() => setPanel('cancellations')}
-        >
-          ยกเลิกจากครัว / เหตุผลลัด
-        </button>
+      {panel !== 'dashboard' && (
+        <PageTitle eyebrow="ADMIN" title="จัดการ POS V2">
+          <span className="p2-badge">{items.length} รายการ</span>
+        </PageTitle>
+      )}
+      <div className="p2-manage-switcher" role="group" aria-label="เมนูหลังบ้าน">
+        {panels.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={panel === id ? 'active' : ''}
+            aria-pressed={panel === id}
+            disabled={busy}
+            onClick={() => setPanel(id)}
+          >
+            {label}
+          </button>
+        ))}
+        <select aria-label="เมนูหลังบ้าน" value={panel} disabled={busy} onChange={e => setPanel(e.target.value)}>
+          {panels.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>
       </div>
       {panel === 'dashboard' ? <SalesDashboard /> : panel === 'cancellations' ? (
         <KitchenCancellationsAdmin />

@@ -301,14 +301,6 @@
   color: var(--p2-accent);
   border-bottom-color: var(--p2-accent);
 }
-.p2-small-tabs {
-  margin: 10px 0;
-}
-.p2-small-tabs button {
-  padding: 12px 9px;
-  font-size: 12px;
-  flex: 1;
-}
 .p2-table-card {
   width: 100%;
   border: 1px solid var(--p2-line);
@@ -876,9 +868,6 @@
   .p2-tables > .p2-primary {
     width: auto;
   }
-  .p2-tables .p2-tabs {
-    margin: 0;
-  }
   .p2-table-card {
     width: auto;
     margin: 0;
@@ -1067,15 +1056,8 @@
   width: 100%;
   flex-shrink: 0;
 }
-.p2-counter-app .p2-small-tabs {
-  flex: 0 0 auto;
-  margin: 6px 0;
-}
-.p2-counter-app .p2-small-tabs button {
-  padding: 7px 4px;
-  font-size: 11px;
-}
 .p2-table-list {
+  margin-top: 8px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -1757,6 +1739,36 @@
   gap: 12px;
   margin-bottom: 8px;
 }
+.p2-kitchen-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  container-type: inline-size;
+}
+.p2-kitchen-columns > section {
+  padding-right: 14px;
+}
+.p2-kitchen-columns > section + section {
+  border-left: 1px solid var(--p2-line);
+  padding: 0 0 0 14px;
+}
+.p2-kitchen-columns h3 {
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #edf4e8;
+  color: #36572c;
+  font-size: 15px;
+}
+.p2-kitchen-columns section + section h3 {
+  background: #fff0dc;
+  color: #88450b;
+}
+.p2-kitchen-columns p {
+  margin: 12px 0;
+  text-align: center;
+  color: var(--p2-muted);
+  font-size: 13px;
+}
 .p2-kitchen-foods {
   list-style: none;
   padding: 0;
@@ -1766,7 +1778,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: clamp(5px, 1.2cqi, 16px);
   padding: 4px 0;
   border-bottom: 1px solid var(--p2-line);
   font-size: 16px;
@@ -1782,6 +1794,51 @@
   color: #2f372d;
 }
 .p2-kitchen-food-name { flex: 1; }
+@container (max-width: 550px) {
+  .p2-kitchen-columns > section { padding-right: 6px; }
+  .p2-kitchen-columns > section + section { padding-left: 6px; }
+  .p2-kitchen-foods li { gap: 4px; }
+  .p2-kitchen-columns .p2-kitchen-foods .p2-food-thumbnail { flex-basis: 32px; }
+}
+@container (max-width: 400px) {
+  .p2-kitchen-foods li {
+    flex-wrap: wrap;
+  }
+  .p2-kitchen-foods .p2-kitchen-food-name {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+.p2-kitchen-foods .p2-food-thumbnail {
+  flex: 0 0 44px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.p2-food-thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.p2-food-preview {
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  text-align: center;
+}
+.p2-food-preview::backdrop { background: rgb(0 0 0 / 65%); }
+.p2-food-preview img {
+  display: block;
+  width: min(80vw, 640px);
+  max-height: 70vh;
+  object-fit: contain;
+  margin-bottom: 12px;
+}
 .p2-kitchen-food-check {
   display: grid;
   place-items: center;
@@ -2175,16 +2232,85 @@
   padding: 8px;
 }
 
-.p2-shift { margin-bottom: 16px; }
-.p2-shift-control { position: fixed; bottom: 12px; left: 12px; z-index: 40; max-width: calc(100vw - 24px); }
-.p2-shift-control summary { cursor: pointer; padding: 10px 16px; border-radius: 12px; background: #29241f; color: white; width: fit-content; }
-.p2-shift-control[open] { width: 560px; }
-.p2-shift-control .p2-shift { background: white; max-height: 65vh; overflow-y: auto; box-shadow: 0 8px 32px #0003; }
-.p2-report-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 16px 0; }
-.p2-report-filters label { flex: 1; min-width: 150px; }
-.p2-report-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 20px 0; }
-.p2-report-cards article { padding: 18px; background: #f5f6f2; border: 1px solid #dedfd8; border-radius: 12px; }
-.p2-report-cards strong { display: block; font-size: 24px; margin-top: 8px; }
-.p2-report-table { overflow-x: auto; margin: 16px 0; }
-.p2-report-table table { border-collapse: collapse; width: 100%; min-width: 700px; }
-.p2-report-table th, .p2-report-table td { padding: 12px; border-bottom: 1px solid #dedfd8; text-align: left; }
+.p2-tables .p2-shift-control {
+  flex-shrink: 0;
+  margin-bottom: 8px;
+  background: #29241f;
+  color: white;
+}
+.p2-shift {
+  width: min(790px, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  border: 1px solid var(--p2-line);
+  border-radius: 16px;
+  padding: clamp(14px, 3vw, 24px);
+  color: var(--p2-ink);
+  background: #fffdf9;
+  font: inherit;
+}
+.p2-shift::backdrop { background: #29241f80; }
+.p2-shift header, .p2-shift dl div, .p2-shift-bills, .p2-cash-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.p2-shift header { margin-bottom: 12px; }
+.p2-shift h2, .p2-shift dd { margin: 0; }
+.p2-shift dl div { padding: 4px 0; }
+.p2-shift dd { margin-left: auto; font-variant-numeric: tabular-nums; }
+.p2-shift dl div:last-child {
+  border-top: 1px solid var(--p2-line);
+  padding-top: 8px;
+  font-weight: 700;
+}
+.p2-shift .p2-cash-count {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(206px, 1fr);
+  gap: 12px 20px;
+  margin: 16px 0;
+}
+.p2-cash-count legend { font-weight: 700; padding-bottom: 8px; }
+.p2-cash-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.p2-shift .p2-cash-count label { margin: 4px 0 0; gap: 2px; }
+.p2-shift .p2-cash-count input[readonly] {
+  cursor: pointer;
+  height: 44px;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  caret-color: transparent;
+}
+.p2-cash-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+.p2-cash-pad .p2-number-pad {
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+.p2-cash-pad .p2-number-pad button { padding: 4px; font-size: 20px; }
+.p2-cash-pad button[data-key='clear'], .p2-cash-pad button[data-key='backspace'] {
+  font-size: 16px;
+  color: var(--p2-accent);
+  background: #fbefe6;
+}
+@media (max-width: 620px) {
+  .p2-shift .p2-cash-count { grid-template-columns: minmax(0, 1fr); }
+  .p2-cash-grid { column-gap: 6px; }
+}
+.p2-cash-total {
+  padding: 12px;
+  background: #edf4e8;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.p2-shift .p2-discrepancy { color: #a33a12; }

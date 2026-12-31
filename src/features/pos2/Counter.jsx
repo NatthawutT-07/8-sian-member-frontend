@@ -13,12 +13,16 @@ import { paymentPayload, paymentPreview } from './payment.js';
 import { automaticPrintFor } from './automatic-print.js';
 import RequestBillCorrection from './RequestBillCorrection.jsx';
 
+async function loadOpenBills() {
+  const { bills } = await api('/bills?status=OPEN');
+  return bills.filter(entry => entry.status === 'OPEN');
+}
+
 export default function Counter() {
   const selection = useRef(0);
   const [detailLoading, setDetailLoading] = useState(false);
   const [catalog, setCatalog] = useState([]);
   const [bills, setBills] = useState([]);
-  const [history, setHistory] = useState(false);
   const [bill, setBill] = useState(null);
   const [tickets, setTickets] = useState([]);
   const [billChanges, setBillChanges] = useState([]);
@@ -37,12 +41,9 @@ export default function Counter() {
     return () => clearTimeout(timer);
   }, [notice]);
   async function refresh() {
-    const [menu, list] = await Promise.all([
-      api('/catalog'),
-      api(`/bills?status=${history ? 'PAID' : 'OPEN'}`),
-    ]);
+    const [menu, openBills] = await Promise.all([api('/catalog'), loadOpenBills()]);
     setCatalog(menu.items);
-    setBills(list.bills);
+    setBills(openBills);
     setError('');
     setLoading(false);
   }
@@ -50,13 +51,10 @@ export default function Counter() {
     let active = true;
     async function load() {
       try {
-        const [menu, list] = await Promise.all([
-          api('/catalog'),
-          api(`/bills?status=${history ? 'PAID' : 'OPEN'}`),
-        ]);
+        const [menu, openBills] = await Promise.all([api('/catalog'), loadOpenBills()]);
         if (active) {
           setCatalog(menu.items);
-          setBills(list.bills);
+          setBills(openBills);
           setError('');
         }
       } catch (e) {
@@ -70,9 +68,12 @@ export default function Counter() {
     return () => {
       active = false;
     };
-  }, [history]);
+  }, []);
   const command = useCommand('counter', async (data, operation) => {
     setBill(data.bill);
+    if (data.bill.status === 'PAID') {
+      setBills(current => current.filter(entry => entry.id !== data.bill.id));
+    }
     setBasket({});
     setNote('');
     setPayment(null);
@@ -151,7 +152,9 @@ export default function Counter() {
       setBill(detail.bill);
       setBillChanges(detail.changes || []);
       setTickets(detail.tickets);
-      setBills((current) => current.map((row) => (row.id === detail.bill.id ? detail.bill : row)));
+      setBills((current) => detail.bill.status === 'OPEN'
+        ? current.map((row) => (row.id === detail.bill.id ? detail.bill : row))
+        : current.filter((row) => row.id !== detail.bill.id));
       setError('');
       if (checkout && detail.bill.status === 'OPEN') {
         if (detail.changes?.some((change) => change.status === 'PENDING')) {
@@ -201,7 +204,6 @@ export default function Counter() {
   }
   return (
     <div className="p2-counter-screen">
-      <details className="p2-shift-control"><summary>เปิด / ปิดกะ</summary><ShiftPanel /></details>
       <h1 className="p2-sr-only">เคาน์เตอร์หน้าร้าน</h1>
       <div className="p2-counter-alerts">
         {error && (
@@ -218,27 +220,20 @@ export default function Counter() {
       </div>
       <div className="p2-counter-layout">
         <aside className="p2-panel p2-tables">
+          <ShiftPanel disabled={disabled} />
           <div className="p2-panel-head">
-            <h2>{history ? 'บิลชำระแล้ว' : 'โต๊ะที่เปิดอยู่'}</h2>
+            <h2>โต๊ะที่เปิดอยู่</h2>
             <span className="p2-badge">{bills.length}</span>
           </div>
           <button className="p2-primary p2-wide" onClick={newBill} disabled={disabled}>
             <Plus size={17} />
             เปิดโต๊ะใหม่
           </button>
-          <div className="p2-tabs p2-small-tabs">
-            <button onClick={() => setHistory(false)} className={!history ? 'active' : ''}>
-              เปิดอยู่
-            </button>
-            <button onClick={() => setHistory(true)} className={history ? 'active' : ''}>
-              ชำระแล้ว
-            </button>
-          </div>
           <div className="p2-table-list" aria-label="รายการโต๊ะ">
             {loading ? (
               <p role="status">กำลังโหลด…</p>
             ) : !bills.length ? (
-              <p className="p2-empty">ยังไม่มีบิลในรายการนี้</p>
+              <p className="p2-empty">ยังไม่มีโต๊ะที่เปิดอยู่</p>
             ) : (
               bills.map((entry) => (
                 <button
@@ -253,7 +248,7 @@ export default function Counter() {
                       {entry.items
                         .filter((i) => i.kind === 'MAIN')
                         .reduce((s, i) => s + i.quantity, 0)}{' '}
-                      คน · {entry.status === 'OPEN' ? 'เปิดบิล' : 'ชำระแล้ว'}
+                      คน
                     </small>
                   </span>
                   <strong>฿{money(entry.totalSatang)}</strong>
