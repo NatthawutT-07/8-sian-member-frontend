@@ -1,6 +1,6 @@
 import SalesDashboard from './SalesDashboard.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { Pencil, Plus, Save, X } from 'lucide-react';
+import { ChevronDown, Pencil, Plus, Save, X } from 'lucide-react';
 import { bahtToSatang, money } from './api.js';
 import { catalogApi as api, uploadCatalogImage } from './admin-api.js';
 import { prepareMenuImage } from '../../lib/menu-image.js';
@@ -9,6 +9,77 @@ import { PageTitle } from './components.jsx';
 import CategoryManager from './CategoryManager.jsx';
 import BillCorrections from './BillCorrections.jsx';
 import KitchenCancellationsAdmin from './KitchenCancellationsAdmin.jsx';
+
+function CatalogRows({ items, edit, busy }) {
+  return items.map(item => (
+    <article key={item.id} className="p2-catalog-row">
+      {item.imageUrl && (
+        <img
+          className="p2-catalog-photo"
+          src={apiAssetUrl(item.imageUrl)}
+          alt={item.name}
+          width="64"
+          height="48"
+          loading="lazy"
+          decoding="async"
+        />
+      )}
+      <div>
+        <h3>{item.name}</h3>
+        <small className={item.active ? 'p2-live' : 'p2-muted'}>
+          {item.active ? 'เปิดขาย' : 'ปิดขาย'} · ลำดับ {item.sortOrder}
+        </small>
+      </div>
+      <strong>
+        {item.kind === 'ADDON' && item.priceSatang === 0
+          ? 'ฟรี'
+          : `฿${money(item.priceSatang)}`}
+        {item.kind === 'MAIN' ? ' / คน' : ''}
+      </strong>
+      <button
+        className="p2-secondary"
+        disabled={busy}
+        onClick={() => edit(item)}
+        aria-label={`แก้ไข ${item.name}`}
+      >
+        <Pencil size={16} />
+        แก้ไข
+      </button>
+    </article>
+  ));
+}
+
+function CatalogList({ items, categories, kind, edit, busy }) {
+  const visible = items.filter(item => item.kind === kind);
+  if (!visible.length) {
+    return <p className="p2-empty">ยังไม่มีรายการ เพิ่มเมนูแรกได้จากแบบฟอร์ม</p>;
+  }
+  if (kind === 'MAIN') return <CatalogRows items={visible} edit={edit} busy={busy} />;
+
+  // The admin catalog already orders categories and items, including inactive entries.
+  const groups = new Map(categories.map(category => [category.id, { ...category, items: [] }]));
+  const uncategorized = { id: 'uncategorized', name: 'ยังไม่จัดหมวดหมู่', items: [] };
+  for (const item of visible) {
+    const categoryId = item.categoryId || item.category?.id;
+    if (item.category && !groups.has(categoryId)) {
+      groups.set(categoryId, { ...item.category, id: categoryId, items: [] });
+    }
+    const group = groups.get(categoryId) || uncategorized;
+    group.items.push(item);
+  }
+  const populated = [...groups.values(), uncategorized].filter(group => group.items.length);
+  return populated.map(group => (
+    <details className="p2-catalog-group" key={group.id} open>
+      <summary>
+        <ChevronDown size={18} aria-hidden="true" />
+        <strong>{group.name}</strong>
+        {group.active === false && <span>ปิดหมวด</span>}
+        <span>{group.items.length} รายการ</span>
+      </summary>
+      <CatalogRows items={group.items} edit={edit} busy={busy} />
+    </details>
+  ));
+}
 
 const empty = { name: '', kind: 'MAIN', price: '', active: true, sortOrder: 0, categoryId: '' };
 export default function Manage() {
@@ -252,53 +323,7 @@ export default function Manage() {
                 <p role="status">กำลังโหลด…</p>
               ) : (
                 <div className="p2-catalog-list">
-                  {items
-                    .filter((item) => item.kind === kind)
-                    .map((item) => (
-                      <article key={item.id} className="p2-catalog-row">
-                        {item.imageUrl && (
-                          <img
-                            className="p2-catalog-photo"
-                            src={apiAssetUrl(item.imageUrl)}
-                            alt={item.name}
-                            width="64"
-                            height="48"
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        )}
-                        <div>
-                          <h3>{item.name}</h3>
-                          {item.kind === 'ADDON' && (
-                            <small>
-                              {item.category?.name || 'ยังไม่จัดหมวดหมู่'} ·{' '}
-                              {item.priceSatang === 0 ? 'ฟรี' : 'คิดเงินเพิ่ม'}
-                            </small>
-                          )}
-                          <small className={item.active ? 'p2-live' : 'p2-muted'}>
-                            {item.active ? 'เปิดขาย' : 'ปิดขาย'} · ลำดับ {item.sortOrder}
-                          </small>
-                        </div>
-                        <strong>
-                          {kind === 'ADDON' && item.priceSatang === 0
-                            ? 'ฟรี'
-                            : `฿${money(item.priceSatang)}`}
-                          {kind === 'MAIN' ? ' / คน' : ''}
-                        </strong>
-                        <button
-                          className="p2-secondary"
-                          disabled={busy}
-                          onClick={() => edit(item)}
-                          aria-label={`แก้ไข ${item.name}`}
-                        >
-                          <Pencil size={16} />
-                          แก้ไข
-                        </button>
-                      </article>
-                    ))}
-                  {!items.some((item) => item.kind === kind) && (
-                    <p className="p2-empty">ยังไม่มีรายการ เพิ่มเมนูแรกได้จากแบบฟอร์ม</p>
-                  )}
+                  <CatalogList items={items} categories={categories} kind={kind} edit={edit} busy={busy} />
                 </div>
               )}
             </section>
